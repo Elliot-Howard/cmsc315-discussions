@@ -33,7 +33,33 @@ def bfs(graph, start):
     - How BFS differs from depth-first traversal.
     """
 
-    pass
+    # An empty graph or missing start node has no traversal.
+    if start not in graph:
+        return []
+
+    # The queue processes nodes in the order they are discovered.
+    # This allows BFS to explore nearby nodes before more distant ones.
+    queue = deque([start])
+
+    # Mark nodes visited when they enter the queue so shared neighbors
+    # and cycles do not cause duplicate visits.
+    visited = {start}
+    traversal_order = []
+
+    while queue:
+        current = queue.popleft()
+        traversal_order.append(current)
+
+        # Add unvisited neighbors so their connections can be explored.
+        # Using get also handles a neighbor with no adjacency-list entry.
+        for neighbor in graph.get(current, []):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+    # BFS explores level by level. DFS instead follows a path deeper
+    # before returning to explore other paths.
+    return traversal_order
 
 
 def main():
@@ -51,7 +77,29 @@ def main():
     # 5. Use comments to explain what the nodes and edges represent.
 
     print("\n=== GRAPH STRUCTURE ===")
-    print("TODO: Create and display a graph.")
+
+    # Each node is a fictional movie. Each edge represents a
+    # recommendation connection, such as a shared genre or audience.
+    # Connections appear in both lists because the graph is undirected.
+    graph = {
+        "Space Voyage": ["Moon Colony", "Robot Mission"],
+        "Moon Colony": [
+            "Space Voyage",
+            "Alien Encounter",
+            "Robot Mission"
+        ],
+        "Robot Mission": [
+            "Space Voyage",
+            "Moon Colony",
+            "Future City"
+        ],
+        "Alien Encounter": ["Moon Colony", "Deep Space"],
+        "Future City": ["Robot Mission", "Deep Space"],
+        "Deep Space": ["Alien Encounter", "Future City"]
+    }
+
+    for movie, connections in graph.items():
+        print(f"{movie}: {', '.join(connections)}")
 
     # ===============================
     # TODO (Student): BFS TRAVERSAL
@@ -66,7 +114,23 @@ def main():
     #    and demonstrate the updated traversal.
 
     print("\n=== BFS TRAVERSAL ===")
-    print("TODO: Perform and explain BFS traversal.")
+
+    start = "Space Voyage"
+    traversal = bfs(graph, start)
+
+    # Direct connections are visited first, followed by connections
+    # one additional edge away, and so on.
+    print(f"Starting movie: {start}")
+    print("Original BFS order:", " -> ".join(traversal))
+
+    # Add a new movie connected to Deep Space. Update both adjacency
+    # lists to maintain the undirected connection.
+    graph["Ocean Planet"] = ["Deep Space"]
+    graph["Deep Space"].append("Ocean Planet")
+
+    print("\nAdded movie: Ocean Planet")
+    print("New connection: Deep Space <-> Ocean Planet")
+    print("Updated BFS order:", " -> ".join(bfs(graph, start)))
 
     # ===============================
     # TODO (Student): EDGE CASES
@@ -84,8 +148,38 @@ def main():
     # Explain what happens in each case.
 
     print("\n=== EDGE CASE TESTS ===")
-    print("TODO: Demonstrate and explain edge cases.")
 
+    # An empty graph has no starting node, so BFS returns an empty list.
+    print("Empty graph:", bfs({}, "Space Voyage"))
+    print("Explanation: There are no nodes to visit.")
+
+    # A start node not present in the graph also returns an empty list.
+    print("\nMissing start node:", bfs(graph, "Unknown Movie"))
+    print("Explanation: The starting movie is not in the graph.")
+
+    # A single isolated node is visited once and has no neighbors.
+    single_node_graph = {"Solo Movie": []}
+    print("\nSingle-node graph:", bfs(single_node_graph, "Solo Movie"))
+    print("Explanation: Only the starting node is visited.")
+
+    # BFS only reaches the component connected to the start node.
+    disconnected_graph = {
+        "Movie A": ["Movie B"],
+        "Movie B": ["Movie A"],
+        "Movie C": []
+    }
+    print("\nDisconnected graph:", bfs(disconnected_graph, "Movie A"))
+    print("Explanation: Movie C is disconnected and cannot be reached.")
+
+    # Starting at a different node changes the order of traversal.
+    print("\nStarting from Deep Space:", bfs(graph, "Deep Space"))
+    print("Explanation: BFS explores connections relative to the new start.")
+
+    # A neighbor without its own graph entry is treated as having no
+    # outgoing connections rather than causing a KeyError.
+    incomplete_graph = {"Movie A": ["Movie B"]}
+    print("\nNeighbor without an entry:", bfs(incomplete_graph, "Movie A"))
+    print("Explanation: Movie B is visited but has no listed neighbors.")
 
 
 if __name__ == "__main__":
